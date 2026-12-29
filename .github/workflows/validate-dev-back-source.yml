@@ -1,0 +1,25 @@
+name: Enforce LOCAL-BACK as only source for DEV-BACK
+
+on:
+  pull_request_target:
+    branches:
+      - DEV-BACK
+
+permissions:
+  contents: read
+
+jobs:
+  validate-source:
+    name: PR source must be LOCAL-BACK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate source branch
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          if [ "$HEAD_REF" != "LOCAL-BACK" ] || [ "$HEAD_REPO" != "$BASE_REPO" ]; then
+            echo "Only the LOCAL-BACK branch in this repository may merge into DEV-BACK." >&2
+            exit 1
+          fi
