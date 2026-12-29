@@ -2,18 +2,20 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using API_Back_END.Business.DependencyInjection;
+using API_Back_END.Business.Services;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
-/*if (builder.Environment.IsDevelopment())
+if (builder.Environment.IsDevelopment())
     builder.Configuration.AddJsonFile("appsettings.local.json", optional: true, reloadOnChange: true);
-  */
+  
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
 var jwtAudience = builder.Configuration["Jwt:Audience"];
 var jwtExpiresMinutes = builder.Configuration.GetValue("Jwt:ExpiresMinutes", 15);
@@ -60,6 +62,37 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.RequireHttpsMetadata = true;
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var principal = context.Principal;
+                var email = principal?.Identity?.Name;
+                if (principal is null || string.IsNullOrWhiteSpace(email))
+                {
+                    context.Fail("La sesión ya no es válida.");
+                    return;
+                }
+
+                var authService = context.HttpContext.RequestServices.GetRequiredService<IAuthService>();
+                var sesion = await authService.ObtenerSesionAsync(email, context.HttpContext.RequestAborted);
+                if (sesion is null)
+                {
+                    context.Fail("La sesión ya no es válida.");
+                    return;
+                }
+
+                var rolesToken = principal.FindAll(ClaimTypes.Role)
+                    .Select(claim => claim.Value)
+                    .ToHashSet(StringComparer.Ordinal);
+                var permisosToken = principal.FindAll(API_Back_END.TokenService.ClaimPermiso)
+                    .Select(claim => claim.Value)
+                    .ToHashSet(StringComparer.Ordinal);
+
+                if (!rolesToken.SetEquals(sesion.Roles) || !permisosToken.SetEquals(sesion.Permisos))
+                    context.Fail("La sesión ya no es válida.");
+            }
+        };
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
