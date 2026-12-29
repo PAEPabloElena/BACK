@@ -37,6 +37,8 @@ La clave JWT se lee de `Jwt:Key`; `TokenService.ObtenerClave` exige al menos 32 
 
 ## Comandos habituales
 
+La rama `LOCAL-BACK` se usa para preparar y probar cambios del backend en GitHub.
+
 Desde la raíz del repositorio:
 
 ```powershell
