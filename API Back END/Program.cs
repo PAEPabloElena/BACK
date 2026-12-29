@@ -11,6 +11,9 @@ using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
+if (builder.Environment.IsDevelopment())
+    builder.Configuration.AddJsonFile("appsettings.local.json", optional: true, reloadOnChange: true);
+
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
 var jwtAudience = builder.Configuration["Jwt:Audience"];
 var jwtExpiresMinutes = builder.Configuration.GetValue("Jwt:ExpiresMinutes", 15);
@@ -106,12 +109,14 @@ builder.Services.AddOpenApi(options =>
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+app.MapOpenApi();
+
+app.UseSwaggerUI(options =>
 {
-    app.MapOpenApi();
-    app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "API Back END v1"));
-}
-else
+    options.SwaggerEndpoint("/openapi/v1.json", "API Back END v1");
+});
+
+if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();
 }

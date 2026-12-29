@@ -58,7 +58,7 @@ public sealed class UsuarioService(
 
     public async Task<Resultado<Usuario>> ActualizarAsync(string email, ActualizarUsuario solicitud, CancellationToken cancellationToken = default)
     {
-        var usuario = await dbContext.Usuarios.Include(entidad => entidad.Roles)
+            var usuario = await dbContext.Usuarios.Include(entidad => entidad.Roles)
             .ThenInclude(usuarioRol => usuarioRol.Rol)
             .FirstOrDefaultAsync(entidad => entidad.Email == email, cancellationToken);
         if (usuario is null)
